@@ -115,3 +115,10 @@ test("employees() lists the people on the agent card", async () => {
   answers = [[403, { error: "Channel not enabled" }]];
   await assert.rejects(sistava.employees(), { status: 403, code: "channel_off", message: "Channel not enabled" });
 });
+
+test("a key with a line break is refused without showing it", async () => {
+  const hidden = (error) => error instanceof TypeError && !`${error.message}${error.stack}`.includes("SECRET");
+  assert.throws(() => new Sistava({ apiKey: "SECRET\nX=1" }), hidden);
+  await assert.rejects(sarah.notify("Hi", { idempotencyKey: "order 1" }), TypeError);
+  assert.equal(calls.length, 0);
+});

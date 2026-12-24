@@ -16,13 +16,19 @@ export class SistavaError extends Error {
   }
 }
 
+/** Refused here, because fetch would print the whole key in its error. */
+const usable = (name, value) => {
+  if (typeof value !== "string" || !/^[\x21-\x7e]+$/.test(value)) throw new TypeError(`The ${name} has a space, line break or other character that cannot be sent`);
+  return value;
+};
+
 export class Sistava {
   #apiKey;
   #options;
 
   constructor({ apiKey, ...options } = {}) {
     if (!apiKey) throw new TypeError("Sistava needs an apiKey");
-    this.#apiKey = apiKey;
+    this.#apiKey = usable("apiKey", apiKey);
     this.#options = { baseUrl: "https://api.sistava.com", replyTimeout: 310_000, timeout: 30_000, maxRetries: 3, ...options };
   }
 
@@ -85,7 +91,7 @@ export class Sistava {
   async #send(method, path, { body, accept = "application/json", timeout = this.#options.timeout, idempotencyKey, repeatable } = {}) {
     const headers = { accept, authorization: `Bearer ${this.#apiKey}` };
     if (body) headers["content-type"] = "application/json";
-    if (idempotencyKey) headers["idempotency-key"] = idempotencyKey;
+    if (idempotencyKey) headers["idempotency-key"] = usable("idempotencyKey", idempotencyKey);
     const start = Date.now();
     for (let attempt = 0; ; attempt++) {
       try {
